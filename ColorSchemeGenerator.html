@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- ═══ Primary SEO ═══ -->
+<title>Color Scheme Generator — Create Palettes from One Color Instantly</title>
+<meta name="description" content="Generate beautiful color schemes, palettes, and UI-ready color systems from a single color. Supports HEX, RGB, HSL, and OKLCH. Free online tool.">
+<meta name="keywords" content="color scheme generator, color palette generator, hex color tool, UI color palette, color combinations, generate color scheme from hex, accessible color scheme generator">
+
+<!-- ═══ Open Graph ═══ -->
+<meta property="og:title" content="Color Scheme Generator — From One Color to Full Palette">
+<meta property="og:description" content="Instantly generate color schemes, palettes, and shades from a single color. Built for designers and developers.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://colorscheme.pages.dev">
+<meta property="og:image" content="https://colorscheme.pages.dev/preview.png">
+
+<!-- ═══ Twitter / X ═══ -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Color Scheme Generator">
+<meta name="twitter:description" content="Generate full color palettes from one color instantly.">
+<meta name="twitter:image" content="https://colorscheme.pages.dev/preview.png">
+
+<!-- ═══ Schema Markup ═══ -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Color Scheme Generator",
+  "url": "https://colorscheme.pages.dev",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "All",
+  "description": "Generate color schemes and palettes from a single color instantly. Supports HEX, RGB, HSL, and OKLCH color formats.",
+  "author": {
+    "@type": "Person",
+    "name": "David Veluz",
+    "url": "https://davidveluz.com"
+  }
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+/* ═══════════════════════════════════════════
+   COLOR SCHEME GENERATOR — CSS Architecture
+   Motion tokens, theme tokens, layout system
+   ═══════════════════════════════════════════ */
+
+:root {
+  /* motion identity — three easings, no exceptions */
+  --ease-signature: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.4, 0.0, 0.2, 1);
+  --ease-float: cubic-bezier(0.25, 0.8, 0.25, 1);
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-full: 9999px;
+
+  --font-display: 'Outfit', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-body: 'Outfit', sans-serif;
+}
+
+[data-theme="dark"] {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-card: #16161f;
+  --bg-card-hover: #1c1c28;
+  --bg-input: #1a1a25;
+  --border-primary: rgba(255,255,255,0.06);
+  --border-hover: rgba(255,255,255,0.12);
+  --text-primary: #f0f0f5;
+  --text-secondary: #8a8a9a;
+  --text-muted: #555566;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.25);
+  --shadow-card-hover: 0 2px 8px rgba(0,0,0,0.5), 0 16px 40px rgba(0,0,0,0.35);
+  --shadow-glow: 0 0 60px -12px;
+  --toast-bg: #1e1e2a;
+  --toast-border: rgba(255,255,255,0.1);
+  --overlay: rgba(0,0,0,0.6);
+}
+
+[data-theme="light"] {
+  --bg-primary: #f5f5f7;
+  --bg-secondary: #eeeef0;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafafa;
+  --bg-input: #f0f0f2;
+  --border-primary: rgba(0,0,0,0.08);
+  --border-hover: rgba(0,0,0,0.15);
+  --text-primary: #111118;
+  --text-secondary: #64647a;
+  --text-muted: #9999aa;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.08);
+  --shadow-card-hover: 0 2px 8px rgba(0,0,0,0.08), 0 16px 40px rgba(0,0,0,0.12);
+  --shadow-glow: 0 0 60px -12px;
+  --toast-bg: #ffffff;
+  --toast-border: rgba(0,0,0,0.1);
+  --overlay: rgba(255,255,255,0.6);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  transition: background 0.8s var(--ease-signature), color 0.8s var(--ease-signature);
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ═══ LAYOUT ═══ */
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-lg);
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: conic-gradient(from 0deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #ff6b6b);
+  position: relative;
+  overflow: hidden;
+}
+
+.logo-icon::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: var(--bg-primary);
+  transition: background 0.8s var(--ease-signature);
+}
+
+/* H1 styled as brand wordmark — SEO-critical placement */
+.logo h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.logo h1 span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Sub-headline — one sentence that kills all confusion */
+.site-tagline {
+  margin-bottom: var(--space-3xl);
+}
+
+.site-tagline p {
+  font-size: clamp(0.875rem, 1.2vw, 1rem);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 520px;
+}
+
+.site-tagline p strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.4s var(--ease-float);
+}
+
+.icon-btn:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
+}
+
+.icon-btn:active { transform: translateY(0); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.4s var(--ease-float);
+  white-space: nowrap;
+}
+
+.btn:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
+}
+
+.btn:active { transform: translateY(0); }
+.btn svg { width: 16px; height: 16px; }
+
+.btn-accent {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  border-color: transparent;
+}
+
+.btn-accent:hover {
+  opacity: 0.9;
+  color: var(--bg-primary);
+  background: var(--text-primary);
+}
+
+/* ═══ INPUT ═══ */
+
+.input-section {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-md);
+  margin-bottom: var(--space-3xl);
+  flex-wrap: wrap;
+}
+
+.color-picker-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 2px solid var(--border-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.4s var(--ease-float);
+}
+
+.color-picker-wrap:hover { border-color: var(--border-hover); }
+
+.color-picker-wrap input[type="color"] {
+  position: absolute;
+  inset: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  border: none;
+  cursor: pointer;
+  background: none;
+}
+
+.color-picker-wrap input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-picker-wrap input[type="color"]::-webkit-color-swatch { border: none; }
+
+.text-input-wrap {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+}
+
+.text-input-wrap input {
+  width: 100%;
+  height: 56px;
+  padding: 0 var(--space-lg);
+  padding-right: 90px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  transition: all 0.4s var(--ease-float);
+  outline: none;
+}
+
+.text-input-wrap input:focus {
+  border-color: var(--border-hover);
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
+}
+
+.text-input-wrap input::placeholder {
+  color: var(--text-muted);
+  font-family: var(--font-body);
+}
+
+.text-input-wrap .format-badge {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+  transition: all 0.4s var(--ease-smooth);
+}
+
+.input-actions {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+/* ═══ BASE HERO ═══ */
+
+.base-hero {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  margin-bottom: var(--space-3xl);
+  border: 1px solid var(--border-primary);
+  transition: border-color 0.6s var(--ease-signature);
+}
+
+.base-hero-color {
+  height: 160px;
+  transition: background-color 0.6s var(--ease-signature);
+  position: relative;
+}
+
+.base-hero-color::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: linear-gradient(to top, var(--bg-card), transparent);
+  pointer-events: none;
+}
+
+.base-hero-info {
+  background: var(--bg-card);
+  padding: var(--space-lg) var(--space-xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  transition: background 0.8s var(--ease-signature);
+}
+
+.base-hero-label {
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.base-hero-values { display: flex; gap: var(--space-lg); flex-wrap: wrap; }
+
+.base-hero-values .value-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-primary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.3s var(--ease-float);
+  user-select: none;
+}
+
+.base-hero-values .value-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.base-hero-values .value-chip .chip-label {
+  color: var(--text-muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+}
+
+/* ═══ SECTION HEADERS ═══ */
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.section-header h2 {
+  font-family: var(--font-display);
+  font-size: clamp(0.875rem, 1.2vw, 1rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.section-header .section-count {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.section-header .section-tag {
+  margin-left: auto;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--bg-input);
+  border: 1px solid var(--border-primary);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ═══ COLOR GRID ═══ */
+
+.color-section { margin-bottom: var(--space-3xl); }
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: var(--space-md);
+}
+
+.color-card {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: all 0.5s var(--ease-signature);
+}
+
+.color-card:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-3px);
+}
+
+.color-card:active { transform: translateY(-1px); }
+
+.color-card .swatch {
+  aspect-ratio: 4 / 3;
+  position: relative;
+  transition: background-color 0.6s var(--ease-signature);
+}
+
+.color-card .swatch .copy-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.3);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-smooth);
+  backdrop-filter: blur(4px);
+}
+
+.color-card:hover .swatch .copy-overlay { opacity: 1; }
+
+.copy-overlay svg {
+  width: 22px;
+  height: 22px;
+  color: #fff;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));
+}
+
+.color-card .swatch .contrast-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.3);
+}
+
+.contrast-dot.pass { background: #22c55e; }
+.contrast-dot.fail { background: #ef4444; }
+
+.color-card .card-info {
+  padding: var(--space-sm) var(--space-md);
+  transition: background 0.8s var(--ease-signature);
+}
+
+.color-card .card-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin-bottom: 2px;
+  color: var(--text-primary);
+  transition: color 0.8s var(--ease-signature);
+}
+
+.color-card .card-hex {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  transition: color 0.8s var(--ease-signature);
+}
+
+/* ═══ DETAIL PANEL ═══ */
+
+.detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xl);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease-signature);
+}
+
+.detail-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.detail-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 420px;
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+  transform: translateY(20px) scale(0.97);
+  transition: transform 0.5s var(--ease-signature);
+}
+
+.detail-overlay.active .detail-panel { transform: translateY(0) scale(1); }
+
+.detail-swatch { height: 180px; position: relative; }
+
+.detail-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: rgba(0,0,0,0.3);
+  backdrop-filter: blur(8px);
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.3s var(--ease-float);
+}
+
+.detail-close:hover { background: rgba(0,0,0,0.5); }
+.detail-close svg { width: 16px; height: 16px; }
+
+.detail-body { padding: var(--space-xl); }
+
+.detail-body h3 {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-bottom: var(--space-lg);
+  letter-spacing: -0.02em;
+}
+
+.detail-values { display: flex; flex-direction: column; gap: var(--space-sm); }
+
+.detail-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-primary);
+  cursor: pointer;
+  transition: all 0.3s var(--ease-float);
+}
+
+.detail-row:hover { border-color: var(--border-hover); }
+
+.detail-row .row-label {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  width: 44px;
+  flex-shrink: 0;
+}
+
+.detail-row .row-value {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  flex: 1;
+}
+
+.detail-row .row-copy {
+  color: var(--text-muted);
+  transition: color 0.3s var(--ease-float);
+  flex-shrink: 0;
+}
+
+.detail-row:hover .row-copy { color: var(--text-primary); }
+.detail-row .row-copy svg { width: 14px; height: 14px; }
+
+/* ═══ TOAST ═══ */
+
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  pointer-events: none;
+}
+
+.toast {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-full);
+  background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: all 0.4s var(--ease-signature);
+  pointer-events: auto;
+}
+
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast svg { width: 14px; height: 14px; color: #22c55e; }
+
+/* ═══ EXPORT MODAL ═══ */
+
+.export-panel { max-width: 560px; }
+.export-body { padding: var(--space-xl); }
+
+.export-body h3 {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-bottom: var(--space-sm);
+  letter-spacing: -0.02em;
+}
+
+.export-body p {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  margin-bottom: var(--space-lg);
+}
+
+.export-tabs { display: flex; gap: var(--space-xs); margin-bottom: var(--space-md); }
+
+.export-tab {
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-primary);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s var(--ease-float);
+}
+
+.export-tab.active,
+.export-tab:hover {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.export-code {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  max-height: 280px;
+  overflow-y: auto;
+  margin-bottom: var(--space-md);
+}
+
+.export-code pre {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.6;
+}
+
+.export-actions { display: flex; gap: var(--space-sm); justify-content: flex-end; }
+
+/* ═══ SEO SUPPORTING TEXT — Google loves real content ═══ */
+
+.seo-content {
+  margin-top: var(--space-3xl);
+  padding: var(--space-2xl) 0;
+  border-top: 1px solid var(--border-primary);
+}
+
+.seo-content h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--space-sm);
+  color: var(--text-primary);
+}
+
+.seo-content p {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 680px;
+}
+
+/* ═══ FOOTER ═══ */
+
+.footer {
+  margin-top: var(--space-2xl);
+  padding: var(--space-xl) 0;
+  border-top: 1px solid var(--border-primary);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.7;
+}
+
+.footer a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.3s var(--ease-float);
+}
+
+.footer a:hover { color: var(--text-primary); }
+
+/* ═══ RESPONSIVE ═══ */
+
+@media (max-width: 640px) {
+  .app { padding: var(--space-md); }
+  .color-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-sm); }
+  .base-hero-color { height: 120px; }
+  .header-actions { flex-wrap: wrap; }
+  .input-section { flex-direction: column; }
+  .color-picker-wrap { width: 100%; height: 48px; }
+  .text-input-wrap input { height: 48px; }
+  .input-actions { width: 100%; }
+  .input-actions .btn { flex: 1; justify-content: center; }
+  .site-tagline p { font-size: 0.8125rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header — H1 is the logo, SEO-critical placement -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon" aria-hidden="true"></div>
+      <h1>Color Scheme<span> Generator</span></h1>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btn-save" aria-label="Save palette to browser">
+        <i data-lucide="bookmark"></i> Save
+      </button>
+      <button class="btn" id="btn-export" aria-label="Export palette">
+        <i data-lucide="download"></i> Export
+      </button>
+      <button class="btn" id="btn-copy-all" aria-label="Copy all as CSS variables">
+        <i data-lucide="braces"></i> Copy CSS
+      </button>
+      <button class="icon-btn" id="btn-theme" aria-label="Toggle light/dark mode">
+        <i data-lucide="moon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sub-headline: tells users the one thing they need to know before anything else -->
+  <div class="site-tagline">
+    <p>Pick <strong>any single color</strong> — we'll generate your entire color scheme. Tints, shades, complementary pairs, accessible variants, and more. Ready to copy as CSS, JSON, or Tailwind.</p>
+  </div>
+
+  <!-- Input -->
+  <section class="input-section" aria-label="Color input">
+    <div class="color-picker-wrap">
+      <input type="color" id="color-picker" value="#F9BB1A" aria-label="Visual color picker">
+    </div>
+    <div class="text-input-wrap">
+      <input type="text" id="color-input" value="#F9BB1A" placeholder="HEX, RGB, HSL, or OKLCH…" aria-label="Enter color value" spellcheck="false" autocomplete="off">
+      <span class="format-badge" id="format-badge">HEX</span>
+    </div>
+    <div class="input-actions">
+      <button class="btn" id="btn-random" aria-label="Generate random color">
+        <i data-lucide="shuffle"></i> Random
+      </button>
+      <button class="btn" id="btn-load" aria-label="Load saved palette">
+        <i data-lucide="folder-open"></i> Load
+      </button>
+    </div>
+  </section>
+
+  <!-- Base Hero -->
+  <section class="base-hero" id="base-hero" aria-label="Base color preview">
+    <div class="base-hero-color" id="hero-swatch"></div>
+    <div class="base-hero-info">
+      <span class="base-hero-label">Base Color</span>
+      <div class="base-hero-values" id="hero-values"></div>
+    </div>
+  </section>
+
+  <!-- Color Sections (generated by JS) -->
+  <main id="color-sections"></main>
+
+  <!-- SEO supporting text — helps Google understand what this page is about -->
+  <section class="seo-content" aria-label="About this tool">
+    <h2>Generate Color Schemes Easily</h2>
+    <p>This tool helps you create color palettes, complementary colors, triadic combinations, and UI-ready schemes from a single base color using modern color spaces like OKLCH. Works with any format — HEX, RGB, HSL, or OKLCH — and outputs production-ready CSS variables, Tailwind config, or JSON.</p>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    Created by <a href="https://davidveluz.com" target="_blank" rel="noopener">David Veluz</a> — Web Designer &amp; Developer<br>
+    Inspired by <a href="https://codepen.io/fbernack/pen/jEbegJg" target="_blank" rel="noopener">Franz Bernack's CSS Relative Color Syntax</a>
+  </footer>
+</div>
+
+<!-- Detail Overlay -->
+<div class="detail-overlay" id="detail-overlay" role="dialog" aria-modal="true" aria-label="Color details">
+  <div class="detail-panel">
+    <div class="detail-swatch" id="detail-swatch">
+      <button class="detail-close" id="detail-close" aria-label="Close detail panel">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="detail-body">
+      <h3 id="detail-title">Color Name</h3>
+      <div class="detail-values" id="detail-values"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Export Overlay -->
+<div class="detail-overlay" id="export-overlay" role="dialog" aria-modal="true" aria-label="Export color scheme">
+  <div class="detail-panel export-panel">
+    <div class="export-body">
+      <h3>Export Color Scheme</h3>
+      <p>Copy your generated color system in different formats.</p>
+      <div class="export-tabs" id="export-tabs">
+        <button class="export-tab active" data-format="css">CSS Variables</button>
+        <button class="export-tab" data-format="json">JSON</button>
+        <button class="export-tab" data-format="tailwind">Tailwind</button>
+      </div>
+      <div class="export-code"><pre id="export-code-content"></pre></div>
+      <div class="export-actions">
+        <button class="btn" id="export-close-btn">Cancel</button>
+        <button class="btn btn-accent" id="export-copy-btn"><i data-lucide="copy"></i> Copy</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   COLOR SCHEME GENERATOR — Engine
+   Pure vanilla JS. No dependencies beyond Lucide icons.
+   ═══════════════════════════════════════════════════════════════ */
+
+const Color = {
+  parse(input) {
+    const s = input.trim().toLowerCase();
+
+    const hexMatch = s.match(/^#?([0-9a-f]{3,8})$/);
+    if (hexMatch) {
+      let hex = hexMatch[1];
+      if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+      if (hex.length === 4) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3];
+      if (hex.length === 6 || hex.length === 8) {
+        return {
+          r: parseInt(hex.slice(0,2), 16),
+          g: parseInt(hex.slice(2,4), 16),
+          b: parseInt(hex.slice(4,6), 16)
+        };
+      }
+    }
+
+    const rgbMatch = s.match(/^rgba?\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})/);
+    if (rgbMatch) return { r: +rgbMatch[1], g: +rgbMatch[2], b: +rgbMatch[3] };
+
+    const hslMatch = s.match(/^hsla?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)%?\s*[,\s]\s*([\d.]+)%?/);
+    if (hslMatch) return Color.hslToRgb(+hslMatch[1], +hslMatch[2], +hslMatch[3]);
+
+    const oklchMatch = s.match(/^oklch\(\s*([\d.]+)%?\s+([\d.]+)\s+([\d.]+)/);
+    if (oklchMatch) {
+      let l = +oklchMatch[1];
+      if (l > 1) l /= 100;
+      return Color.oklchToRgb(l, +oklchMatch[2], +oklchMatch[3]);
+    }
+
+    return null;
+  },
+
+  detectFormat(input) {
+    const s = input.trim().toLowerCase();
+    if (s.match(/^#?[0-9a-f]{3,8}$/)) return 'HEX';
+    if (s.startsWith('rgb')) return 'RGB';
+    if (s.startsWith('hsl')) return 'HSL';
+    if (s.startsWith('oklch')) return 'OKLCH';
+    return '???';
+  },
+
+  rgbToHex(r, g, b) {
+    const h = (v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0');
+    return `#${h(r)}${h(g)}${h(b)}`;
+  },
+
+  rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h, s, l = (max + min) / 2;
+    if (max === min) { h = s = 0; }
+    else {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+        case g: h = ((b - r) / d + 2) / 6; break;
+        case b: h = ((r - g) / d + 4) / 6; break;
+      }
+    }
+    return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+  },
+
+  hslToRgb(h, s, l) {
+    h /= 360; s /= 100; l /= 100;
+    let r, g, b;
+    if (s === 0) { r = g = b = l; }
+    else {
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1; if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
+  },
+
+  srgbToLinear(c) {
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  },
+
+  linearToSrgb(c) {
+    return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1/2.4) - 0.055;
+  },
+
+  rgbToOklch(r, g, b) {
+    const lr = Color.srgbToLinear(r / 255);
+    const lg = Color.srgbToLinear(g / 255);
+    const lb = Color.srgbToLinear(b / 255);
+
+    const l_ = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
+    const m_ = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
+    const s_ = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
+
+    const l_c = Math.cbrt(l_);
+    const m_c = Math.cbrt(m_);
+    const s_c = Math.cbrt(s_);
+
+    const L = 0.2104542553 * l_c + 0.7936177850 * m_c - 0.0040720468 * s_c;
+    const a = 1.9779984951 * l_c - 2.4285922050 * m_c + 0.4505937099 * s_c;
+    const bv = 0.0259040371 * l_c + 0.7827717662 * m_c - 0.8086757660 * s_c;
+
+    const C = Math.sqrt(a * a + bv * bv);
+    let H = Math.atan2(bv, a) * 180 / Math.PI;
+    if (H < 0) H += 360;
+
+    return { l: L, c: C, h: H };
+  },
+
+  oklchToRgb(L, C, H) {
+    const hRad = H * Math.PI / 180;
+    const a = C * Math.cos(hRad);
+    const b = C * Math.sin(hRad);
+
+    const l_c = L + 0.3963377774 * a + 0.2158037573 * b;
+    const m_c = L - 0.1055613458 * a - 0.0638541728 * b;
+    const s_c = L - 0.0894841775 * a - 1.2914855480 * b;
+
+    const l_ = l_c * l_c * l_c;
+    const m_ = m_c * m_c * m_c;
+    const s_ = s_c * s_c * s_c;
+
+    let r = +4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_;
+    let g = -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_;
+    let bv = -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_;
+
+    r = Color.linearToSrgb(Math.max(0, Math.min(1, r)));
+    g = Color.linearToSrgb(Math.max(0, Math.min(1, g)));
+    bv = Color.linearToSrgb(Math.max(0, Math.min(1, bv)));
+
+    return {
+      r: Math.round(Math.max(0, Math.min(255, r * 255))),
+      g: Math.round(Math.max(0, Math.min(255, g * 255))),
+      b: Math.round(Math.max(0, Math.min(255, bv * 255)))
+    };
+  },
+
+  toHex(rgb) { return Color.rgbToHex(rgb.r, rgb.g, rgb.b); },
+  toRgbStr(rgb) { return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`; },
+  toHslStr(rgb) {
+    const { h, s, l } = Color.rgbToHsl(rgb.r, rgb.g, rgb.b);
+    return `hsl(${h}, ${s}%, ${l}%)`;
+  },
+  toOklchStr(rgb) {
+    const { l, c, h } = Color.rgbToOklch(rgb.r, rgb.g, rgb.b);
+    return `oklch(${(l * 100).toFixed(1)}% ${c.toFixed(3)} ${h.toFixed(1)})`;
+  },
+  allFormats(rgb) {
+    return {
+      hex: Color.toHex(rgb),
+      rgb: Color.toRgbStr(rgb),
+      hsl: Color.toHslStr(rgb),
+      oklch: Color.toOklchStr(rgb),
+    };
+  },
+
+  luminance(r, g, b) {
+    const [rs, gs, bs] = [r, g, b].map(c => {
+      c /= 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+  },
+
+  contrastRatio(rgb1, rgb2) {
+    const l1 = Color.luminance(rgb1.r, rgb1.g, rgb1.b);
+    const l2 = Color.luminance(rgb2.r, rgb2.g, rgb2.b);
+    const lighter = Math.max(l1, l2);
+    const darker = Math.min(l1, l2);
+    return (lighter + 0.05) / (darker + 0.05);
+  },
+
+  adjustLightness(rgb, delta) {
+    const oklch = Color.rgbToOklch(rgb.r, rgb.g, rgb.b);
+    oklch.l = Math.max(0, Math.min(1, oklch.l + delta));
+    oklch.c *= (1 - Math.abs(delta) * 0.15);
+    return Color.oklchToRgb(oklch.l, oklch.c, oklch.h);
+  },
+
+  adjustChroma(rgb, factor) {
+    const oklch = Color.rgbToOklch(rgb.r, rgb.g, rgb.b);
+    oklch.c = Math.max(0, oklch.c * factor);
+    return Color.oklchToRgb(oklch.l, oklch.c, oklch.h);
+  },
+
+  rotateHue(rgb, degrees) {
+    const oklch = Color.rgbToOklch(rgb.r, rgb.g, rgb.b);
+    oklch.h = (oklch.h + degrees + 360) % 360;
+    return Color.oklchToRgb(oklch.l, oklch.c, oklch.h);
+  },
+};
+
+
+function generateSystem(baseRgb) {
+  const sections = [];
+
+  sections.push({
+    title: 'Tints & Shades', tag: 'OKLCH',
+    colors: [
+      { label: 'Lightest', rgb: Color.adjustLightness(baseRgb, 0.30) },
+      { label: 'Lighter',  rgb: Color.adjustLightness(baseRgb, 0.20) },
+      { label: 'Light',    rgb: Color.adjustLightness(baseRgb, 0.10) },
+      { label: 'Base',     rgb: baseRgb },
+      { label: 'Dark',     rgb: Color.adjustLightness(baseRgb, -0.10) },
+      { label: 'Darker',   rgb: Color.adjustLightness(baseRgb, -0.20) },
+      { label: 'Darkest',  rgb: Color.adjustLightness(baseRgb, -0.30) },
+    ]
+  });
+
+  sections.push({
+    title: 'Complementary', tag: 'Hue ±180°',
+    colors: [
+      { label: 'Base',       rgb: baseRgb },
+      { label: 'Complement', rgb: Color.rotateHue(baseRgb, 180) },
+    ]
+  });
+
+  sections.push({
+    title: 'Analogous', tag: 'Hue ±30°',
+    colors: [
+      { label: 'Analog Left',  rgb: Color.rotateHue(baseRgb, -30) },
+      { label: 'Base',         rgb: baseRgb },
+      { label: 'Analog Right', rgb: Color.rotateHue(baseRgb, 30) },
+    ]
+  });
+
+  sections.push({
+    title: 'Split Complementary', tag: 'Hue ±150°',
+    colors: [
+      { label: 'Base',        rgb: baseRgb },
+      { label: 'Split Left',  rgb: Color.rotateHue(baseRgb, 150) },
+      { label: 'Split Right', rgb: Color.rotateHue(baseRgb, -150) },
+    ]
+  });
+
+  sections.push({
+    title: 'Triadic', tag: 'Hue ±120°',
+    colors: [
+      { label: 'Base',    rgb: baseRgb },
+      { label: 'Triad 1', rgb: Color.rotateHue(baseRgb, 120) },
+      { label: 'Triad 2', rgb: Color.rotateHue(baseRgb, 240) },
+    ]
+  });
+
+  sections.push({
+    title: 'Tetradic', tag: 'Hue ±90°',
+    colors: [
+      { label: 'Base',        rgb: baseRgb },
+      { label: 'Tetrad 90°',  rgb: Color.rotateHue(baseRgb, 90) },
+      { label: 'Tetrad 180°', rgb: Color.rotateHue(baseRgb, 180) },
+      { label: 'Tetrad 270°', rgb: Color.rotateHue(baseRgb, 270) },
+    ]
+  });
+
+  sections.push({
+    title: 'Saturation Variants', tag: 'Chroma',
+    colors: [
+      { label: 'Muted',       rgb: Color.adjustChroma(baseRgb, 0.3) },
+      { label: 'Desaturated', rgb: Color.adjustChroma(baseRgb, 0.6) },
+      { label: 'Base',        rgb: baseRgb },
+      { label: 'Vivid',       rgb: Color.adjustChroma(baseRgb, 1.3) },
+      { label: 'Intense',     rgb: Color.adjustChroma(baseRgb, 1.6) },
+    ]
+  });
+
+  let accessDark = baseRgb;
+  for (let i = 1; i <= 10; i++) {
+    const cand = Color.adjustLightness(baseRgb, -i * 0.05);
+    if (Color.contrastRatio(cand, {r:255,g:255,b:255}) >= 4.5) { accessDark = cand; break; }
+  }
+  let accessLight = baseRgb;
+  for (let i = 1; i <= 10; i++) {
+    const cand = Color.adjustLightness(baseRgb, i * 0.05);
+    if (Color.contrastRatio(cand, {r:0,g:0,b:0}) >= 4.5) { accessLight = cand; break; }
+  }
+  sections.push({
+    title: 'Accessible Variants', tag: 'WCAG AA',
+    colors: [
+      { label: 'On White (4.5:1)', rgb: accessDark },
+      { label: 'Base',             rgb: baseRgb },
+      { label: 'On Black (4.5:1)', rgb: accessLight },
+    ]
+  });
+
+  return sections;
+}
+
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+function toast(msg) {
+  const container = $('#toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<i data-lucide="check"></i> ${msg}`;
+  container.appendChild(t);
+  lucide.createIcons({ nodes: [t] });
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 400);
+  }, 2000);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    toast(`Copied: ${text.length > 40 ? text.slice(0, 37) + '…' : text}`);
+  });
+}
+
+let currentBase = { r: 249, g: 187, b: 26 };
+let currentSections = [];
+let currentExportFormat = 'css';
+let isDark = true;
+
+function renderAll() {
+  const hex = Color.toHex(currentBase);
+  $('#color-picker').value = hex;
+  $('#hero-swatch').style.backgroundColor = hex;
+
+  const formats = Color.allFormats(currentBase);
+  const heroValues = $('#hero-values');
+  heroValues.innerHTML = '';
+  for (const [key, val] of Object.entries(formats)) {
+    const chip = document.createElement('span');
+    chip.className = 'value-chip';
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('tabindex', '0');
+    chip.setAttribute('aria-label', `Copy ${key.toUpperCase()} value`);
+    chip.innerHTML = `<span class="chip-label">${key}</span> ${val}`;
+    chip.addEventListener('click', () => copyText(val));
+    chip.addEventListener('keydown', (e) => { if (e.key === 'Enter') copyText(val); });
+    heroValues.appendChild(chip);
+  }
+
+  const baseHsl = Color.rgbToHsl(currentBase.r, currentBase.g, currentBase.b);
+  $('#base-hero').style.boxShadow = `var(--shadow-glow) hsla(${baseHsl.h}, ${baseHsl.s}%, ${baseHsl.l}%, 0.15)`;
+
+  currentSections = generateSystem(currentBase);
+  const sectionsEl = $('#color-sections');
+  sectionsEl.innerHTML = '';
+
+  currentSections.forEach((section, si) => {
+    const sec = document.createElement('section');
+    sec.className = 'color-section';
+    sec.innerHTML = `
+      <div class="section-header">
+        <h2>${section.title}</h2>
+        <span class="section-count">${section.colors.length} colors</span>
+        <span class="section-tag">${section.tag}</span>
+      </div>
+      <div class="color-grid" data-section="${si}"></div>
+    `;
+    const grid = sec.querySelector('.color-grid');
+
+    section.colors.forEach((color) => {
+      const hex = Color.toHex(color.rgb);
+      const wC = Color.contrastRatio(color.rgb, { r: 255, g: 255, b: 255 });
+      const bC = Color.contrastRatio(color.rgb, { r: 0, g: 0, b: 0 });
+      const passAA = Math.max(wC, bC) >= 4.5;
+
+      const card = document.createElement('article');
+      card.className = 'color-card';
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-label', `${color.label}: ${hex}. Click for details.`);
+      card.innerHTML = `
+        <div class="swatch" style="background-color: ${hex}">
+          <span class="contrast-dot ${passAA ? 'pass' : 'fail'}" title="WCAG AA ${passAA ? 'Pass' : 'Fail'} (${Math.max(wC, bC).toFixed(1)}:1)"></span>
+          <div class="copy-overlay"><i data-lucide="clipboard-copy"></i></div>
+        </div>
+        <div class="card-info">
+          <div class="card-label">${color.label}</div>
+          <div class="card-hex">${hex}</div>
+        </div>
+      `;
+      card.addEventListener('click', () => openDetail(color));
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter') openDetail(color); });
+      grid.appendChild(card);
+    });
+
+    sectionsEl.appendChild(sec);
+  });
+
+  lucide.createIcons();
+}
+
+
+function openDetail(color) {
+  const hex = Color.toHex(color.rgb);
+  const formats = Color.allFormats(color.rgb);
+
+  $('#detail-swatch').style.backgroundColor = hex;
+  $('#detail-title').textContent = color.label;
+
+  const valuesEl = $('#detail-values');
+  valuesEl.innerHTML = '';
+
+  for (const [key, val] of Object.entries(formats)) {
+    const row = document.createElement('div');
+    row.className = 'detail-row';
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+    row.innerHTML = `
+      <span class="row-label">${key}</span>
+      <span class="row-value">${val}</span>
+      <span class="row-copy"><i data-lucide="copy"></i></span>
+    `;
+    row.addEventListener('click', () => copyText(val));
+    row.addEventListener('keydown', (e) => { if (e.key === 'Enter') copyText(val); });
+    valuesEl.appendChild(row);
+  }
+
+  const wC = Color.contrastRatio(color.rgb, {r:255,g:255,b:255}).toFixed(2);
+  const bC = Color.contrastRatio(color.rgb, {r:0,g:0,b:0}).toFixed(2);
+  const infoRow = document.createElement('div');
+  infoRow.className = 'detail-row';
+  infoRow.style.cursor = 'default';
+  infoRow.innerHTML = `
+    <span class="row-label" style="width:auto">A11y</span>
+    <span class="row-value" style="font-size:0.75rem;">vs White ${wC}:1 · vs Black ${bC}:1</span>
+  `;
+  valuesEl.appendChild(infoRow);
+
+  lucide.createIcons({ nodes: [valuesEl] });
+  $('#detail-overlay').classList.add('active');
+}
+
+$('#detail-close').addEventListener('click', () => $('#detail-overlay').classList.remove('active'));
+$('#detail-overlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('active');
+});
+
+function handleInput(value, fromPicker) {
+  const rgb = Color.parse(value);
+  if (!rgb) return;
+  currentBase = rgb;
+  if (fromPicker) $('#color-input').value = value;
+  $('#format-badge').textContent = Color.detectFormat(value);
+  renderAll();
+}
+
+$('#color-input').addEventListener('input', (e) => handleInput(e.target.value, false));
+$('#color-picker').addEventListener('input', (e) => handleInput(e.target.value, true));
+
+$('#btn-random').addEventListener('click', () => {
+  const h = Math.random() * 360;
+  const s = 50 + Math.random() * 40;
+  const l = 40 + Math.random() * 25;
+  const rgb = Color.hslToRgb(h, s, l);
+  const hex = Color.toHex(rgb);
+  $('#color-input').value = hex;
+  $('#format-badge').textContent = 'HEX';
+  currentBase = rgb;
+  renderAll();
+});
+
+$('#btn-theme').addEventListener('click', () => {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  const icon = $('#btn-theme').querySelector('i');
+  icon.setAttribute('data-lucide', isDark ? 'moon' : 'sun');
+  lucide.createIcons({ nodes: [$('#btn-theme')] });
+});
+
+$('#btn-save').addEventListener('click', () => {
+  const hex = Color.toHex(currentBase);
+  let saved = JSON.parse(localStorage.getItem('colorscheme_palettes') || '[]');
+  if (!saved.includes(hex)) {
+    saved.unshift(hex);
+    if (saved.length > 20) saved = saved.slice(0, 20);
+    localStorage.setItem('colorscheme_palettes', JSON.stringify(saved));
+  }
+  toast(`Saved ${hex} to browser`);
+});
+
+$('#btn-load').addEventListener('click', () => {
+  const saved = JSON.parse(localStorage.getItem('colorscheme_palettes') || '[]');
+  if (saved.length === 0) { toast('No saved palettes yet'); return; }
+  const current = Color.toHex(currentBase);
+  let idx = saved.indexOf(current);
+  idx = (idx + 1) % saved.length;
+  const hex = saved[idx];
+  $('#color-input').value = hex;
+  $('#format-badge').textContent = 'HEX';
+  handleInput(hex, false);
+  toast(`Loaded ${hex} (${idx + 1}/${saved.length})`);
+});
+
+function generateExport(format) {
+  const allColors = [];
+  currentSections.forEach(section => {
+    section.colors.forEach(c => {
+      const slug = `${section.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${c.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      allColors.push({ slug, ...c, formats: Color.allFormats(c.rgb) });
+    });
+  });
+
+  if (format === 'css') {
+    let out = ':root {\n';
+    allColors.forEach(c => { out += `  --color-${c.slug}: ${c.formats.hex};\n`; });
+    out += '}\n\n/* OKLCH Versions */\n:root {\n';
+    allColors.forEach(c => { out += `  --color-${c.slug}-oklch: ${c.formats.oklch};\n`; });
+    out += '}';
+    return out;
+  }
+
+  if (format === 'json') {
+    const obj = {};
+    currentSections.forEach(section => {
+      obj[section.title] = {};
+      section.colors.forEach(c => { obj[section.title][c.label] = Color.allFormats(c.rgb); });
+    });
+    return JSON.stringify(obj, null, 2);
+  }
+
+  if (format === 'tailwind') {
+    let out = '// tailwind.config.js\nmodule.exports = {\n  theme: {\n    extend: {\n      colors: {\n';
+    const tintsSection = currentSections[0];
+    const scaleMap = { 'Lightest': '50', 'Lighter': '100', 'Light': '200', 'Base': '500', 'Dark': '600', 'Darker': '700', 'Darkest': '900' };
+    out += `        primary: {\n`;
+    tintsSection.colors.forEach(c => {
+      out += `          '${scaleMap[c.label] || c.label}': '${Color.toHex(c.rgb)}',\n`;
+    });
+    out += `        },\n`;
+    out += '      },\n    },\n  },\n};';
+    return out;
+  }
+}
+
+$('#btn-export').addEventListener('click', () => {
+  updateExport();
+  $('#export-overlay').classList.add('active');
+});
+
+$('#export-close-btn').addEventListener('click', () => $('#export-overlay').classList.remove('active'));
+$('#export-overlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('active');
+});
+
+function updateExport() {
+  $('#export-code-content').textContent = generateExport(currentExportFormat);
+}
+
+$$('.export-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.export-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentExportFormat = tab.dataset.format;
+    updateExport();
+  });
+});
+
+$('#export-copy-btn').addEventListener('click', () => copyText(generateExport(currentExportFormat)));
+$('#btn-copy-all').addEventListener('click', () => copyText(generateExport('css')));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    $('#detail-overlay').classList.remove('active');
+    $('#export-overlay').classList.remove('active');
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
+
